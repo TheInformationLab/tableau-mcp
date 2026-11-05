@@ -65,7 +65,14 @@ export interface MutationTarget {
   name?: string;
   project?: string;
   owner?: string;
-  kind: 'datasource' | 'workbook' | 'extract-refresh-task' | 'user';
+  kind:
+    | 'datasource'
+    | 'workbook'
+    | 'extract-refresh-task'
+    | 'user'
+    | 'project'
+    | 'group'
+    | 'permission';
   /**
    * Optional server-derived snapshot of the target's mutable state (e.g. a user's current site role,
    * a hash of a task's current schedule). Passed to the evidence strategy so a signed confirmation
@@ -424,7 +431,12 @@ function targetKindHint(tool: WebToolName): MutationTarget['kind'] {
     case 'update-cloud-extract-refresh-task':
       return 'extract-refresh-task';
     case 'update-user':
+    case 'delete-user':
       return 'user';
+    case 'delete-project':
+      return 'project';
+    case 'delete-group':
+      return 'group';
     default:
       return 'datasource';
   }
