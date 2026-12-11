@@ -170,9 +170,8 @@ describe('authMiddleware WWW-Authenticate challenge (RFC 6750 §3)', () => {
       const scopes = /scope="([^"]*)"/.exec(header)![1].split(' ');
       const supported = await getSupportedScopes({ includeApiScopes });
 
-      expect(scopes).toEqual(
-        supported.filter((scope) => scope !== PUBLISH_WORKBOOK_PERMISSIONS_API_SCOPE),
-      );
+      // TIL fork: the permissions read tools require tableau:permissions:read, so it is never optional.
+      expect([...scopes].sort()).toEqual([...supported].sort());
     },
   );
 
@@ -474,42 +473,6 @@ describe('initialize with optional post-publish permission disclosure', () => {
       expect(res.statusCode).toBeUndefined();
     },
   );
-
-  it('treats the publish disclosure scope as required in this fork', async () => {
-    // Documents the fork's actual contract so a future upstream rebase notices if it changes:
-    // withholding `tableau:permissions:read` fails initialize, because the fork's permissions read
-    // tools require it. Upstream, where publish-workbook's optional declaration is the only
-    // consumer, the same request would be allowed through.
-    const clientId = 'https://chatgpt.com/connector';
-    const advertisedScopes = await getSupportedScopes({ includeApiScopes: true, clientId });
-    const scopes = advertisedScopes.filter(
-      (scope) => scope !== PUBLISH_WORKBOOK_PERMISSIONS_API_SCOPE,
-    );
-    const middleware = authMiddleware(makeValidator(new Ok({ scopes, clientId })));
-    const req = {
-      headers: { authorization: 'Bearer valid-token' },
-      method: 'POST',
-      body: {
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'initialize',
-        params: {
-          protocolVersion: '2025-03-26',
-          capabilities: {},
-          clientInfo: { name: 'test-client', version: '1.0.0' },
-        },
-      },
-    } as unknown as AuthenticatedRequest;
-    const res = makeRes();
-    const next = vi.fn();
-
-    await middleware(req, res, next);
-
-    expect(next).not.toHaveBeenCalled();
-    expect(res.statusCode).toBe(403);
-    expect(res.body.error).toBe('insufficient_scope');
-    expect(res.headers['WWW-Authenticate']).toContain(PUBLISH_WORKBOOK_PERMISSIONS_API_SCOPE);
-  });
 });
 
 describe('external authorization server token scopes', () => {

@@ -66,7 +66,8 @@ describe('/scopeInfo', () => {
     expect(response.body).toEqual({
       mcpScopes: await getSupportedMcpScopes(),
       requiredApiScopes: await getSupportedApiScopes(undefined, { includeOptionalScopes: false }),
-      optionalApiScopes: ['tableau:permissions:read'],
+      // TIL fork: the permissions read tools require tableau:permissions:read, so it is never optional.
+      optionalApiScopes: [],
     });
     expect(response.body.mcpScopes).not.toContain('tableau:mcp:*');
   });

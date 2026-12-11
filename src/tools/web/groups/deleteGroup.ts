@@ -1,4 +1,4 @@
-import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/server';
 import { Ok } from 'ts-results-es';
 import { z } from 'zod';
 
@@ -9,8 +9,8 @@ import { useRestApi } from '../../../restApiInstance.js';
 import { MIN_ADMIN_SITE_ROLE } from '../../../sdks/tableau/types/user.js';
 import { WebMcpServer } from '../../../server.web.js';
 import { Provider } from '../../../utils/provider.js';
-import { RegistryEvidence } from '../_lib/evidence.js';
 import { guardMutation, MutationTarget } from '../_lib/mutationGuard.js';
+import { SignedTokenEvidence } from '../_lib/signedTokenEvidence.js';
 import { WebTool } from '../tool.js';
 
 const paramsSchema = {
@@ -82,7 +82,7 @@ export const getDeleteGroupTool = (server: WebMcpServer): WebTool<typeof paramsS
             ...extra,
             jwtScopes: deleteGroupTool.requiredApiScopes,
             callback: async (restApi) => {
-              const evidence = new RegistryEvidence();
+              const evidence = new SignedTokenEvidence();
               const binding = args.groupId;
 
               // The Tableau REST API does not expose a GET /groups/:id endpoint, so the best

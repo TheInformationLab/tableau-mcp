@@ -1,4 +1,4 @@
-import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/server';
 import { Ok } from 'ts-results-es';
 import { z } from 'zod';
 
@@ -14,8 +14,8 @@ import {
   validateCapabilities,
 } from '../../../utils/permissions/capabilityValidator.js';
 import { Provider } from '../../../utils/provider.js';
-import { RegistryEvidence } from '../_lib/evidence.js';
 import { guardMutation, MutationTarget } from '../_lib/mutationGuard.js';
+import { SignedTokenEvidence } from '../_lib/signedTokenEvidence.js';
 import { WebTool } from '../tool.js';
 
 const capabilityInputSchema = z.object({
@@ -105,7 +105,7 @@ Tableau REST API scopes: \`tableau:permissions:update\`.
             ...extra,
             jwtScopes: addPermissionsTool.requiredApiScopes,
             callback: async (restApi) => {
-              const evidence = new RegistryEvidence();
+              const evidence = new SignedTokenEvidence();
               const binding = buildBinding(args);
 
               const resolveTarget = async (): Promise<MutationTarget> => ({

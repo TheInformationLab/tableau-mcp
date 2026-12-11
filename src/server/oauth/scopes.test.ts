@@ -1377,11 +1377,12 @@ describe('scopes', () => {
       expect(mcpScopes).not.toContain(MCP_WILDCARD_SCOPE);
     });
 
-    it('lists an optional API scope only as optional', async () => {
+    it('lists tableau:permissions:read as required, not optional', async () => {
+      // TIL fork: the permissions read tools require tableau:permissions:read, so it is never optional.
       const { requiredApiScopes, optionalApiScopes } = await getScopeInfo(claudeClientId);
 
-      expect(optionalApiScopes).toEqual(['tableau:permissions:read']);
-      expect(requiredApiScopes).not.toContain('tableau:permissions:read');
+      expect(optionalApiScopes).toEqual([]);
+      expect(requiredApiScopes).toContain('tableau:permissions:read');
       expect(requiredApiScopes).toEqual(
         await getSupportedApiScopes(claudeClientId, { includeOptionalScopes: false }),
       );

@@ -1,4 +1,4 @@
-import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/server';
 import { Ok } from 'ts-results-es';
 
 import { WebMcpServer } from '../../../server.web.js';
@@ -36,16 +36,18 @@ vi.mock('../_lib/mutationGuard.js', async (importOriginal) => {
   return { ...actual, guardMutation: mocks.mockGuardMutation };
 });
 
-vi.mock('../_lib/evidence.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../_lib/evidence.js')>();
+vi.mock('../_lib/signedTokenEvidence.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../_lib/signedTokenEvidence.js')>();
   return {
     ...actual,
-    RegistryEvidence: vi.fn().mockImplementation(() => ({
-      establish: vi.fn(),
-      verify: vi.fn().mockResolvedValue(true),
-      describeEvidence: () => ({ kind: 'registry-nonce' }),
-      getEstablishedNonce: () => 'mock-nonce-xyz',
-    })),
+    SignedTokenEvidence: vi.fn().mockImplementation(function () {
+      return {
+        establish: vi.fn(),
+        verify: vi.fn().mockResolvedValue(true),
+        describeEvidence: () => ({ kind: 'signed-token' }),
+        getEstablishedNonce: () => 'mock-nonce-xyz',
+      };
+    }),
   };
 });
 

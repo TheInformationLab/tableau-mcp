@@ -1,4 +1,4 @@
-import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/server';
 import AdmZip from 'adm-zip';
 import * as fs from 'fs/promises';
 import * as os from 'os';

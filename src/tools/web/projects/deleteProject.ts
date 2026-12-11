@@ -1,4 +1,4 @@
-import { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { CallToolResult } from '@modelcontextprotocol/server';
 import { Ok } from 'ts-results-es';
 import { z } from 'zod';
 
@@ -9,9 +9,9 @@ import { useRestApi } from '../../../restApiInstance.js';
 import { MIN_ADMIN_SITE_ROLE } from '../../../sdks/tableau/types/user.js';
 import { WebMcpServer } from '../../../server.web.js';
 import { Provider } from '../../../utils/provider.js';
-import { RegistryEvidence } from '../_lib/evidence.js';
 import { renderTokenConfirmNextStep } from '../_lib/hitlText.js';
 import { guardMutation, MutationTarget } from '../_lib/mutationGuard.js';
+import { SignedTokenEvidence } from '../_lib/signedTokenEvidence.js';
 import { resourceAccessChecker } from '../resourceAccessChecker.js';
 import { WebTool } from '../tool.js';
 
@@ -114,7 +114,7 @@ export const getDeleteProjectTool = (server: WebMcpServer): WebTool<typeof param
                 };
               };
 
-              const evidence = new RegistryEvidence();
+              const evidence = new SignedTokenEvidence();
               const guardResult = await guardMutation({
                 restApi,
                 extra,
