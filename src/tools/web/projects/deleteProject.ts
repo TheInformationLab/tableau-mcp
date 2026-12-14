@@ -21,7 +21,7 @@ const paramsSchema = {
     .boolean()
     .optional()
     .describe(
-      'When omitted or false, runs a non-destructive preview and returns a single-use ' +
+      'When omitted or false, runs a non-destructive preview and returns a short-lived ' +
         'confirmation token. When true, applies the deletion — but only if the confirmationToken ' +
         'from a prior preview of this same projectId is supplied.',
     ),
@@ -29,7 +29,7 @@ const paramsSchema = {
     .string()
     .optional()
     .describe(
-      'The single-use confirmation token returned by a prior preview call for this projectId. ' +
+      'The short-lived confirmation token returned by a prior preview call for this projectId. ' +
         'Required when confirm is true; ignored otherwise.',
     ),
 };
@@ -51,7 +51,7 @@ export const getDeleteProjectTool = (server: WebMcpServer): WebTool<typeof param
 
   This tool is **two-phase** to protect against accidental deletion:
 
-  1. **Preview (default — \`confirm\` omitted or false):** looks up the project and reports what would be deleted, then returns a single-use confirmation token. Nothing is changed.
+  1. **Preview (default — \`confirm\` omitted or false):** looks up the project and reports what would be deleted, then returns a short-lived confirmation token. Nothing is changed.
   2. **Delete (\`confirm: true\`):** applies the deletion. Requires the \`confirmationToken\` from a prior preview of this same \`projectId\` (the server verifies and consumes it).
 
   **Required human confirmation:** After preview, present the change to the user and get explicit approval before calling again with \`confirm: true\`. Do not auto-confirm.
@@ -59,7 +59,7 @@ export const getDeleteProjectTool = (server: WebMcpServer): WebTool<typeof param
   **Parameters:**
   - \`projectId\` (required) – The LUID of the project to delete.
   - \`confirm\` (optional) – Set \`true\` to apply deletion (requires confirmationToken).
-  - \`confirmationToken\` (optional) – The single-use token from the preview. Required when \`confirm\` is true.
+  - \`confirmationToken\` (optional) – The short-lived token from the preview. Required when \`confirm\` is true.
 
   Tableau REST API scope: \`tableau:projects:delete\`.
   `,

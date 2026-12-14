@@ -23,7 +23,7 @@ const paramsSchema = {
     .optional()
     .describe(
       'When omitted or false, runs a non-destructive preview: looks up the group and reports ' +
-        'the proposed deletion without applying it, returning a single-use confirmation token. ' +
+        'the proposed deletion without applying it, returning a short-lived confirmation token. ' +
         'When true, applies the deletion — but only if the confirmationToken from a prior ' +
         'preview of this same groupId is supplied.',
     ),
@@ -31,7 +31,7 @@ const paramsSchema = {
     .string()
     .optional()
     .describe(
-      'The single-use confirmation token returned by a prior preview call for this groupId. ' +
+      'The short-lived confirmation token returned by a prior preview call for this groupId. ' +
         'Required when confirm is true; ignored otherwise.',
     ),
 };
@@ -53,7 +53,7 @@ export const getDeleteGroupTool = (server: WebMcpServer): WebTool<typeof paramsS
 
   This tool is **two-phase** to protect against accidental deletions:
 
-  1. **Preview (default — \`confirm\` omitted or false):** looks up the group and returns a single-use confirmation token.
+  1. **Preview (default — \`confirm\` omitted or false):** looks up the group and returns a short-lived confirmation token.
   2. **Delete (\`confirm: true\`):** applies the deletion. Requires the \`confirmationToken\` from a prior preview of this same \`groupId\`.
 
   **Required human confirmation:** After preview, present the change to the user and get explicit approval before calling again with \`confirm: true\`.
@@ -61,7 +61,7 @@ export const getDeleteGroupTool = (server: WebMcpServer): WebTool<typeof paramsS
   **Parameters:**
   - \`groupId\` (required) – The LUID of the group to delete.
   - \`confirm\` (optional) – Set \`true\` to apply the deletion (requires confirmationToken).
-  - \`confirmationToken\` (optional) – The single-use token from the preview.
+  - \`confirmationToken\` (optional) – The short-lived token from the preview.
 
   Tableau REST API scopes: \`tableau:groups:delete\`, \`tableau:groups:read\`, \`tableau:users:read\`.
   `,
@@ -149,7 +149,7 @@ export const getDeleteGroupTool = (server: WebMcpServer): WebTool<typeof paramsS
                     'NEXT STEP — REQUIRED: present this change to the user and ask them to explicitly ' +
                     "confirm it. Do NOT apply without the user's approval. " +
                     `Once approved, call again with confirm: true and confirmationToken: "${nonce}" ` +
-                    '(the server will verify and consume this single-use token before deleting).',
+                    '(the server will verify this short-lived token before deleting).',
                 );
               }
 

@@ -31,7 +31,7 @@ const paramsSchema = {
     .optional()
     .describe(
       'When omitted or false, runs a non-destructive preview: looks up the user and reports the ' +
-        'proposed deletion without applying it, returning a single-use confirmation token. When ' +
+        'proposed deletion without applying it, returning a short-lived confirmation token. When ' +
         'true, applies the deletion — but only if the confirmationToken from a prior preview of ' +
         'this same userId (and optional mapAssetsTo) is supplied.',
     ),
@@ -39,7 +39,7 @@ const paramsSchema = {
     .string()
     .optional()
     .describe(
-      'The single-use confirmation token returned by a prior preview call for this userId. ' +
+      'The short-lived confirmation token returned by a prior preview call for this userId. ' +
         'Required when confirm is true; ignored otherwise.',
     ),
 };
@@ -61,7 +61,7 @@ export const getDeleteUserTool = (server: WebMcpServer): WebTool<typeof paramsSc
 
   This tool is **two-phase** to protect against accidental deletions:
 
-  1. **Preview (default — \`confirm\` omitted or false):** looks up the user, reports the target, and returns a single-use confirmation token. Nothing is changed.
+  1. **Preview (default — \`confirm\` omitted or false):** looks up the user, reports the target, and returns a short-lived confirmation token. Nothing is changed.
   2. **Delete (\`confirm: true\`):** applies the deletion. Requires the \`confirmationToken\` from a prior preview of this same \`userId\` (and optional \`mapAssetsTo\`).
 
   **Required human confirmation:** After preview, present the change to the user and get explicit approval before calling again with \`confirm: true\`. Do not auto-confirm.
@@ -70,7 +70,7 @@ export const getDeleteUserTool = (server: WebMcpServer): WebTool<typeof paramsSc
   - \`userId\` (required) – The LUID of the user to delete.
   - \`mapAssetsTo\` (optional) – LUID of the user to reassign the deleted user's content to.
   - \`confirm\` (optional) – Set \`true\` to apply the deletion (requires confirmationToken).
-  - \`confirmationToken\` (optional) – The single-use token from the preview. Required when \`confirm\` is true.
+  - \`confirmationToken\` (optional) – The short-lived token from the preview. Required when \`confirm\` is true.
 
   Tableau REST API scopes: \`tableau:users:delete\`, \`tableau:users:read\`.
   `,
@@ -148,7 +148,7 @@ export const getDeleteUserTool = (server: WebMcpServer): WebTool<typeof paramsSc
                     'NEXT STEP — REQUIRED: present this change to the user and ask them to ' +
                     "explicitly confirm it. Do NOT apply without the user's approval. " +
                     `Once approved, call again with confirm: true and confirmationToken: "${nonce}" ` +
-                    '(the server will verify and consume this single-use token before deleting).',
+                    '(the server will verify this short-lived token before deleting).',
                 );
               }
 

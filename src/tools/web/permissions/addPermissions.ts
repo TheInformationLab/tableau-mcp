@@ -37,13 +37,13 @@ const paramsSchema = {
     .boolean()
     .optional()
     .describe(
-      'When omitted or false, runs a non-destructive preview showing the grant that would be applied and returns a single-use confirmation token. When true, applies the grant (requires the confirmationToken from a prior preview of the SAME arguments).',
+      'When omitted or false, runs a non-destructive preview showing the grant that would be applied and returns a short-lived confirmation token. When true, applies the grant (requires the confirmationToken from a prior preview of the SAME arguments).',
     ),
   confirmationToken: z
     .string()
     .optional()
     .describe(
-      'The single-use confirmation token returned by a prior preview call. Required when `confirm` is true.',
+      'The short-lived confirmation token returned by a prior preview call. Required when `confirm` is true.',
     ),
 };
 
@@ -61,7 +61,7 @@ This tool is restricted to Tableau site administrators and requires the \`ADMIN_
 
 **Two-phase (preview → confirm):**
 
-1. **Preview (default — \`confirm\` omitted or false):** validates the capabilities and returns the grant that would be applied, plus a single-use \`confirmationToken\`. Nothing is changed.
+1. **Preview (default — \`confirm\` omitted or false):** validates the capabilities and returns the grant that would be applied, plus a short-lived \`confirmationToken\`. Nothing is changed.
 2. **Apply (\`confirm: true\`):** applies the grant. Requires \`confirmationToken\` from a prior preview of the SAME parameters.
 
 **Parameters:**

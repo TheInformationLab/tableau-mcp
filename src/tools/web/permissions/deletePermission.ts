@@ -30,7 +30,7 @@ const paramsSchema = {
     .boolean()
     .optional()
     .describe(
-      'When omitted or false, previews the deletion and returns a single-use token. When true, deletes the permission (requires confirmationToken).',
+      'When omitted or false, previews the deletion and returns a short-lived token. When true, deletes the permission (requires confirmationToken).',
     ),
   confirmationToken: z
     .string()
@@ -52,7 +52,7 @@ This tool is restricted to Tableau site administrators and requires the \`ADMIN_
 
 **Two-phase (preview → confirm):**
 
-1. **Preview (default — \`confirm\` omitted or false):** returns the deletion that would be applied plus a single-use \`confirmationToken\`. Nothing is changed.
+1. **Preview (default — \`confirm\` omitted or false):** returns the deletion that would be applied plus a short-lived \`confirmationToken\`. Nothing is changed.
 2. **Delete (\`confirm: true\`):** deletes the capability. Requires \`confirmationToken\` from a prior preview of the SAME parameters.
 
 **Parameters:**

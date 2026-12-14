@@ -2,7 +2,7 @@
 
 Custom tools this fork carries on top of upstream `tableau/tableau-mcp`, plus the shared files they modify. Read this before rebasing onto a new upstream release — it's the difference between a 30-minute chore and a rediscovery exercise.
 
-Current base: **upstream v5.6.1** → tag `til-v5.6.1-r1` on branch `main`. (The old v1.13.10 fork tip is preserved on `archive/v1.13.10`.)
+Current base: **upstream v8.2.4** → tag `til-v8.2.4-r1` on branch `main`. Previous base: `til-v5.6.1-r2`. (The old v1.13.10 fork tip is preserved on `archive/v1.13.10`.)
 
 Tool counts at this base: upstream ships 55 web tools, the fork adds 28, total **83**.
 
@@ -56,12 +56,12 @@ Grouped by domain. All live under `src/tools/web/`.
 - `unpackTwbx.ts` — unzips a `.twbx` to a temp dir. Uses `adm-zip` (dependency added by this fork). `extractTo` is constrained to `TEMP_BASE`.
 - `readExtractedFile.ts` — reads a file from that temp dir. Path-safety guard in the tool.
 
-### Dropped at the v5.6.1 rebase
+### Dropped at a rebase
 - `validateUploadAndPublishWorkbook.ts` — superseded by upstream's `publish-workbook` / `publish-datasource` / `move-workbook`. Do not reinstate.
 
 ## Shared files this fork patches
 
-**There are 20, not 5.** The pre-v5 version of this manifest listed only the five tool-registry files and cost a rediscovery exercise on the v5.6.1 rebase. The full set:
+**There are 23, not 5.** The pre-v5 version of this manifest listed only the five tool-registry files and cost a rediscovery exercise on the v5.6.1 rebase. The full set:
 
 ### Tool registry and scopes
 1. `src/tools/web/toolName.ts` — 28 names in `webToolNames`, plus `permissions` in `webToolGroupNames` and the `webToolGroups` entries.
@@ -76,18 +76,21 @@ Grouped by domain. All live under `src/tools/web/`.
 8. `src/sdks/tableau/apis/usersApi.ts`
 9. `src/sdks/tableau/apis/groupsApi.ts` *(fork-only file)*
 10. `src/sdks/tableau/apis/permissionsApi.ts` *(fork-only file)*
-11. `src/sdks/tableau/methods/projectsMethods.ts`
-12. `src/sdks/tableau/methods/tasksMethods.ts`
-13. `src/sdks/tableau/methods/usersMethods.ts`
-14. `src/sdks/tableau/restApi.ts` — `groupsMethods` / `permissionsMethods` getters + imports.
-15. `src/sdks/tableau/types/permissions.ts` — **add/add conflict risk.** Upstream created a file at this path in v5 for workbook-publish types. The fork's types now live alongside them; `capabilitySchema` is shared and deliberately permissive (`mode: z.string()`).
-16. `src/sdks/tableau/types/extractRefreshTask.ts`
+11. `src/sdks/tableau/methods/groupsMethods.ts` *(fork-only file)*
+12. `src/sdks/tableau/methods/permissionsMethods.ts` *(fork-only file)*
+13. `src/sdks/tableau/types/group.ts` *(fork-only file)*
+14. `src/sdks/tableau/methods/projectsMethods.ts`
+15. `src/sdks/tableau/methods/tasksMethods.ts`
+16. `src/sdks/tableau/methods/usersMethods.ts`
+17. `src/sdks/tableau/restApi.ts` — `groupsMethods` / `permissionsMethods` getters + imports.
+18. `src/sdks/tableau/types/permissions.ts` — **add/add conflict risk.** Upstream created a file at this path in v5 for workbook-publish types. The fork's types now live alongside them; `capabilitySchema` is shared and deliberately permissive (`mode: z.string()`).
+19. `src/sdks/tableau/types/extractRefreshTask.ts`
 
 ### Cross-cutting
-17. `src/tools/web/resourceAccessChecker.ts`
-18. `src/restApiInstance.ts` — **new at v5.** The `JwtScopes` union must stay a superset of `TableauApiScope`; any scope in one and not the other breaks typecheck across *every* tool, not just the fork's.
-19. `src/activityLog/objects.ts` — **new at v5.** A `Record<WebToolName, ...>`, so a new tool does not compile until classified here.
-20. `src/utils/tempPaths.ts` *(fork-only file)* — renamed from `fileSystem.ts` at the v5.6.1 rebase because upstream created an unrelated `src/utils/fileSystem.ts`. Do not rename it back.
+20. `src/tools/web/resourceAccessChecker.ts`
+21. `src/restApiInstance.ts` — **new at v5.** The `JwtScopes` union must stay a superset of `TableauApiScope`; any scope in one and not the other breaks typecheck across *every* tool, not just the fork's.
+22. `src/activityLog/objects.ts` — **new at v5.** A `Record<WebToolName, ...>`, so a new tool does not compile until classified here.
+23. `src/utils/tempPaths.ts` *(fork-only file)* — renamed from `fileSystem.ts` at the v5.6.1 rebase because upstream created an unrelated `src/utils/fileSystem.ts`. Do not rename it back.
 
 ## v5 invariants the fork must satisfy
 
@@ -99,12 +102,21 @@ Upstream added enforcement that the ported tools do not get for free. All of the
 - **Zodios clients must use `createGuardedZodios(...)`** from `src/sdks/routeSafety/zodios.ts`, not `new Zodios(...)`. Enforced by an eslint `no-restricted-syntax` rule.
 - **Tools reaching `getConfigWithOverrides()` must declare `tableau:mcp_site_settings:read`.** Enforced by `mcpSiteSettingsScope.invariant.test.ts`. The paginated group tools hit this.
 
+## v8 invariants the fork must satisfy
+
+Real work on the v8.2.4 rebase (62 upstream commits, 4 conflicted files):
+
+- **MCP SDK import path is `@modelcontextprotocol/server`.** `@modelcontextprotocol/sdk/types.js` still resolves transitively, but its `CallToolResult` is a different type, so every tool fails typecheck with TS2719 ("two different types with this name").
+- **Preview→confirm tools use `SignedTokenEvidence`** (`src/tools/web/_lib/signedTokenEvidence.ts`). `RegistryEvidence` is gone. Tokens are HMAC-signed and work on any replica sharing `MUTATION_TOKEN_SECRET`; call them "short-lived", never "single-use" (`updateUser.test.ts` enforces this upstream). Test mocks must use `function`, not an arrow, because the class is called with `new` (vitest 4).
+- **`tableau:tasks:write` is not a Tableau scope.** Upstream uses `tableau:tasks:update`; the fork adds `tableau:tasks:create` and `tableau:tasks:run` alongside it.
+- **Scopes are no longer enforced at `initialize`.** Strict scope matching and `DISABLE_STRICT_SCOPE_MATCH` were removed; tools a token cannot use are omitted from the session and checked per `tools/call`. The `mcp-wildcard-scope` flag makes the server advertise `tableau:mcp:*`.
+
 ## Upstream tests the fork must edit
 
 These encode upstream-only assumptions that the fork legitimately breaks. Expect to re-apply on every rebase:
 
 - `src/server.web.test.ts` — `adminToolNames` is a hardcoded list; add the fork's 23 admin tools.
-- `src/server/oauth/scopes.test.ts` and `src/server/oauth/authMiddleware.test.ts` — upstream treats `tableau:permissions:read` as strictly optional (publish-workbook's post-publish disclosure). In the fork it is **required**, because the permissions read tools declare it and `getEnabledToolNames` leaves them enabled for every authenticated caller. Consequence worth knowing: a client that withholds `tableau:permissions:read` fails `initialize` with `insufficient_scope`.
+- `src/server/oauth/scopes.test.ts` and `src/server/oauth/authMiddleware.test.ts` — upstream treats `tableau:permissions:read` as strictly optional (publish-workbook's post-publish disclosure). In the fork it is **required**, because the permissions read tools declare it and `getEnabledToolNames` leaves them enabled for every authenticated caller. The same applies to `getScopeInfo` in `scopes.test.ts` and to `src/server/oauth/scopeInfo.test.ts`: `optionalApiScopes` is `[]`, not `['tableau:permissions:read']`.
 - `src/overridableConfig.test.ts` — the `workbook` group expansion includes `unpack-twbx` and `read-extracted-file`.
 - `src/tools/web/workbooks/unpackTwbx.test.ts` — Zip Slip payload mutates `entryName` after `addFile()` because adm-zip sanitizes leading `../`.
 - `src/server/passthroughAuthMiddleware.test.ts` — allowlist includes the two filesystem-only tools.
@@ -124,10 +136,10 @@ Confirm both survive any rebase (`package.json` + `package-lock.json`):
 
 1. `git fetch upstream --tags`
 2. Branch from the new tag: `git checkout -b rebase/vX.Y.Z vX.Y.Z`
-3. `git merge --squash main`. **Prefer this over replaying the port commits** — it resolves the conflict set once instead of once per commit. The v4.5.2 → v5.6.1 jump (154 upstream commits) produced 13 conflicted files this way.
+3. `git merge --squash main`, or `git rebase --onto vX.Y.Z <old-upstream-base> main` when `main` already carries one squashed port commit. Squashing resolves the conflict set once instead of once per commit. v4.5.2 → v5.6.1 (154 upstream commits) produced 13 conflicted files; v5.6.1 → v8.2.4 (62 commits) produced 4. Drop any commit that only flips a `features.json` flag upstream has since removed.
 4. Resolve by **unioning** enums and registrations — never drop TIL entries. Watch for scopes both sides add (`tableau:permissions:read` is in both); dedupe rather than listing twice.
-5. `npm install --engine-strict=false` (needs Node >= 22.7.5), then `npx tsc --noEmit`, `npm run lint:fix`, `npm test`, `npm run build`.
-6. Smoke-test: `list-projects` + `list-groups` + `list-project-permissions` is the canary trio — it proves web tools, the admin gate, and the permissions port.
+5. `npm ci` (needs Node >= 22.7.5), then `npx tsc --noEmit`, `npm run lint:fix`, `npx vitest run --config ./vitest.config.ts`, `npm run build`. The unit suite takes about 25 minutes, and some OAuth tests bind a local port.
+6. Smoke-test after deploy: `list-projects` + `list-groups` + `list-project-permissions` (web tools, admin gate, permissions port), then `request-workbook-upload` → PUT → `publish-workbook` (the staged object must be gone from `workbook-uploads/` afterwards), `scaffold-data-app`, and `create-group` → `delete-group` preview/confirm on a throwaway group.
 7. Fast-forward `main`, tag `til-vX.Y.Z-r1`, `git push origin main --force-with-lease --tags`. (Force-push is expected; `main` is a rebased line.)
 8. Open a PR on `TheInformationLab/til-tableau-mcp` bumping `ref:` in `.github/workflows/docker-build.yml` to the new SHA.
 
@@ -135,7 +147,7 @@ Confirm both survive any rebase (`package.json` + `package-lock.json`):
 
 - **Patch** — usually no conflicts. Fast-forward, test, tag.
 - **Minor** — probable conflicts on `tools.ts` / `toolName.ts` / `scopes.ts` if upstream added tools. Union the lists.
-- **Major** — *not* automatically a full re-port. The v4.5.2 → v5.6.1 jump kept the `WebTool` factory signature and `guardMutation` API intact (the latter only gained an optional `precondition`), so all 28 tools survived unchanged in substance. The real cost was the new invariants listed above, not rewriting tools. Budget for enforcement catch-up, not a rewrite — and check whether upstream added any new `Record<WebToolName, ...>` map that will not compile until the fork's tools are classified.
+- **Major** — *not* automatically a full re-port. v5.6.1 → v8.2.4 also kept the tools intact; the cost was the SDK import move and the evidence-class swap. The v4.5.2 → v5.6.1 jump kept the `WebTool` factory signature and `guardMutation` API intact (the latter only gained an optional `precondition`), so all 28 tools survived unchanged in substance. The real cost was the new invariants listed above, not rewriting tools. Budget for enforcement catch-up, not a rewrite — and check whether upstream added any new `Record<WebToolName, ...>` map that will not compile until the fork's tools are classified.
 
 ## When to stop maintaining this fork
 

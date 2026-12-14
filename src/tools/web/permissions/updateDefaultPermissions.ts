@@ -37,7 +37,7 @@ const paramsSchema = {
     .boolean()
     .optional()
     .describe(
-      'When omitted or false, previews the change and returns a single-use token. When true, applies the change (requires confirmationToken).',
+      'When omitted or false, previews the change and returns a short-lived token. When true, applies the change (requires confirmationToken).',
     ),
   confirmationToken: z
     .string()
@@ -63,7 +63,7 @@ This tool is restricted to Tableau site administrators and requires the \`ADMIN_
 
 **Two-phase (preview → confirm):**
 
-1. **Preview (default — \`confirm\` omitted or false):** validates the capabilities and returns the change that would be applied, plus a single-use \`confirmationToken\`.
+1. **Preview (default — \`confirm\` omitted or false):** validates the capabilities and returns the change that would be applied, plus a short-lived \`confirmationToken\`.
 2. **Apply (\`confirm: true\`):** applies the change. Requires \`confirmationToken\` from a prior preview of the SAME parameters.
 
 **Parameters:**
