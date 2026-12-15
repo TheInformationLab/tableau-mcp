@@ -2,7 +2,7 @@
 
 Custom tools this fork carries on top of upstream `tableau/tableau-mcp`, plus the shared files they modify. Read this before rebasing onto a new upstream release — it's the difference between a 30-minute chore and a rediscovery exercise.
 
-Current base: **upstream v8.2.4** → tag `til-v8.2.4-r1` on branch `main`. Previous base: `til-v5.6.1-r2`. (The old v1.13.10 fork tip is preserved on `archive/v1.13.10`.)
+Current base: **upstream v8.2.4** → tag `til-v8.2.4-r3` on branch `main` (r3 backports upstream #1357, the OAuth redirect fix; drop that commit when rebasing onto v8.4.2 or later). Previous base: `til-v5.6.1-r2`. (The old v1.13.10 fork tip is preserved on `archive/v1.13.10`.)
 
 Tool counts at this base: upstream ships 55 web tools, the fork adds 28, total **83**.
 
@@ -117,6 +117,7 @@ These encode upstream-only assumptions that the fork legitimately breaks. Expect
 
 - `src/server.web.test.ts` — `adminToolNames` is a hardcoded list; add the fork's 23 admin tools.
 - `src/server/oauth/scopes.test.ts` and `src/server/oauth/authMiddleware.test.ts` — upstream treats `tableau:permissions:read` as strictly optional (publish-workbook's post-publish disclosure). In the fork it is **required**, because the permissions read tools declare it and `getEnabledToolNames` leaves them enabled for every authenticated caller. The same applies to `getScopeInfo` in `scopes.test.ts` and to `src/server/oauth/scopeInfo.test.ts`: `optionalApiScopes` is `[]`, not `['tableau:permissions:read']`.
+- `tests/oauth/embedded-authz/oauth.test.ts` — three `scopes_supported` length checks; the fork adds 6 MCP scopes (upstream 15, fork 21 at v8.2.4).
 - `src/overridableConfig.test.ts` — the `workbook` group expansion includes `unpack-twbx` and `read-extracted-file`.
 - `src/tools/web/workbooks/unpackTwbx.test.ts` — Zip Slip payload mutates `entryName` after `addFile()` because adm-zip sanitizes leading `../`.
 - `src/server/passthroughAuthMiddleware.test.ts` — allowlist includes the two filesystem-only tools.
@@ -139,6 +140,7 @@ Confirm both survive any rebase (`package.json` + `package-lock.json`):
 3. `git merge --squash main`, or `git rebase --onto vX.Y.Z <old-upstream-base> main` when `main` already carries one squashed port commit. Squashing resolves the conflict set once instead of once per commit. v4.5.2 → v5.6.1 (154 upstream commits) produced 13 conflicted files; v5.6.1 → v8.2.4 (62 commits) produced 4. Drop any commit that only flips a `features.json` flag upstream has since removed.
 4. Resolve by **unioning** enums and registrations — never drop TIL entries. Watch for scopes both sides add (`tableau:permissions:read` is in both); dedupe rather than listing twice.
 5. `npm ci` (needs Node >= 22.7.5), then `npx tsc --noEmit`, `npm run lint:fix`, `npx vitest run --config ./vitest.config.ts`, `npm run build`. The unit suite takes about 25 minutes, and some OAuth tests bind a local port.
+   Also run `npm run test:oauth:embedded -- --run`; the fork has no CI and the unit run does not include it. Set the variables in `tests/oauth/embedded-authz/env.oauth.example.list` plus `AUTH=oauth`, `TRANSPORT=http`, `SERVER=https://10ax.online.tableau.com`, `SITE_NAME=mcp-test`.
 6. Smoke-test after deploy: `list-projects` + `list-groups` + `list-project-permissions` (web tools, admin gate, permissions port), then `request-workbook-upload` → PUT → `publish-workbook` (the staged object must be gone from `workbook-uploads/` afterwards), `scaffold-data-app`, and `create-group` → `delete-group` preview/confirm on a throwaway group.
 7. Fast-forward `main`, tag `til-vX.Y.Z-r1`, `git push origin main --force-with-lease --tags`. (Force-push is expected; `main` is a rebased line.)
 8. Open a PR on `TheInformationLab/til-tableau-mcp` bumping `ref:` in `.github/workflows/docker-build.yml` to the new SHA.
